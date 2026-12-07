@@ -161,6 +161,19 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
 
     <p id="supervisorScope"></p>
 
+<div id="overtimeNotificationPanel"
+     style="display:none;background:#203951;border:1px solid #d9ad52;border-radius:10px;padding:14px;margin:12px 0;">
+
+  <h3>🕒 Overtime Notifications</h3>
+
+  <p id="overtimePendingCount"
+     role="status"
+     aria-live="polite">
+    Checking overtime requests...
+  </p>
+
+</div>
+
     <a class="link"
        href="https://script.google.com/a/macros/dadesheriffworkspace.com/s/AKfycbw5zNAwQS66s_T0f8XhOf3nhSj9akXUjHxuxdRYo7qBQKMyK2PQZMOY5L_ZfPFqMcfM/exec"
        target="_blank"
@@ -866,7 +879,57 @@ document.getElementById("employeeSignOut").style.display = "none";
     setSupervisorStatus(
       "Last updated: " + new Date().toLocaleTimeString()
     );
+const overtimePanel = document.getElementById("overtimeNotificationPanel");
+const overtimeCount = document.getElementById("overtimePendingCount");
 
+overtimePanel.style.display = "none";
+overtimeCount.textContent = "Checking overtime requests...";
+
+try {
+  const overtimeResult = await fetch(SUPERVISOR_API, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      credential: credential,
+      action: "overtimeStatus"
+    }),
+    cache: "no-store",
+    redirect: "error"
+  });
+
+  const overtimeData = await overtimeResult.json();
+
+  if (
+    session !== supervisorSession ||
+    request !== supervisorRequest
+  ) return;
+
+  if (
+    overtimeResult.ok &&
+    overtimeData.success === true &&
+    overtimeData.authenticated === true &&
+    overtimeData.authorized === true &&
+    Number.isInteger(overtimeData.overtimePendingCount) &&
+    overtimeData.overtimePendingCount >= 0
+  ) {
+    overtimeCount.textContent =
+      "Pending Overtime Requests: " +
+      overtimeData.overtimePendingCount;
+
+    overtimePanel.style.display = "block";
+  }
+
+} catch (overtimeError) {
+  if (
+    session !== supervisorSession ||
+    request !== supervisorRequest
+  ) return;
+
+  overtimePanel.style.display = "none";
+  console.error("Overtime notification check failed.");
+}
     if (!supervisorRefreshTimer) {
 
       supervisorRefreshTimer = setInterval(() => {
