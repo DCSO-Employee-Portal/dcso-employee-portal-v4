@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1728">
 <title>DCSO Employee Portal</title>
-<!-- Dashboard build: employee-notifications-158 -->
+<!-- Dashboard build: training-dashboard-159 -->
 
 <script src="https://accounts.google.com/gsi/client" defer></script>
 
@@ -153,6 +153,11 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
 </div>
 
 <!-- End Employee Notification Controls -->
+<div id="trainingManagementHome" class="card" hidden>
+  <h3>🎓 Training Management</h3>
+  <p>Review training requests and record completion.</p>
+  <a class="link" href="https://script.google.com/a/macros/dadesheriffworkspace.com/s/AKfycbykJZW5aPcIvI4xRB-O6dGtvqjaQb8xIMpJrwDEEK8PIyjfAR8QG2qSrGk7-ThwaDnjtw/exec" target="_blank" rel="noopener noreferrer">🎓 Open Training Management Dashboard</a>
+</div>
 
   <div id="supervisorPanel" style="display:none;">
 
@@ -345,6 +350,11 @@ rel="noopener noreferrer">
   </button>
 
   <h1>Training Division</h1>
+<div id="trainingManagementDivision" class="card" hidden>
+  <h3>🎓 Training Management</h3>
+  <p>Review training requests and record completion.</p>
+  <a class="link" href="https://script.google.com/a/macros/dadesheriffworkspace.com/s/AKfycbykJZW5aPcIvI4xRB-O6dGtvqjaQb8xIMpJrwDEEK8PIyjfAR8QG2qSrGk7-ThwaDnjtw/exec" target="_blank" rel="noopener noreferrer">🎓 Open Training Management Dashboard</a>
+</div>
 
   <div class="card">
     <h3>🎓 DCSO Training Center</h3>
@@ -685,6 +695,11 @@ async function verifyEmployeeAccess() {
 
     }
 
+    // UI visibility only; Apps Script independently enforces authorization.
+    const trainingAuthorized = String(data.email || "").trim().toLowerCase() === "hgeddie@dadesheriffworkspace.com";
+    document.getElementById("trainingManagementHome").hidden = !trainingAuthorized;
+    document.getElementById("trainingManagementDivision").hidden = !trainingAuthorized;
+
     document.getElementById("employeeName").textContent =
       "Welcome, " + (data.name || data.email);
 
@@ -748,6 +763,8 @@ function clearSupervisorSession() {
   supervisorRequest++;
 
  supervisorCredential = null;
+  document.getElementById("trainingManagementHome").hidden = true;
+  document.getElementById("trainingManagementDivision").hidden = true;
 
 document.getElementById("employeePanel").style.display = "none";
 document.getElementById("employeeSignOut").style.display = "block";
