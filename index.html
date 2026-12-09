@@ -252,6 +252,7 @@ href="https://drive.google.com/drive/folders/1p6X6dOmNmi9ZrBu-EJ7gHPiMsynCYX0b"
 <button class="tile" onclick="window.open('https://mail.google.com/a/dadesheriffworkspace.com','_blank','noopener,noreferrer')"><span>✉️</span>Workspace Email</button>
 <button class="tile" onclick="show('calendar')"><span>▦</span>Department Calendar</button>
 <button class="tile" onclick="show('forms')"><span>☑</span>Forms & Reports</button>
+<button class="tile" onclick="show('timesheets')"><span>🕒</span>Employee Timesheets<small style="display:block;color:#d9ad52;margin-top:8px;font-size:12px;">Coming Soon — Testing</small></button>
 <button class="tile" onclick="show('training')"><span>🎓</span>Training Division</button>
 <button class="tile" onclick="show('policies')"><span>📋</span>Policies & SOPs</button>
 <button class="tile" onclick="show('divisions')"><span>🛡️</span>Division Resources</button>
@@ -259,6 +260,17 @@ href="https://drive.google.com/drive/folders/1p6X6dOmNmi9ZrBu-EJ7gHPiMsynCYX0b"
 </div>
 </section>
 
+
+<section id="timesheets" class="page">
+  <button class="back" onclick="show('home')">← Back</button>
+  <h1>Employee Timesheets</h1>
+  <div class="card">
+    <h3>🕒 DCSO Employee Timesheets</h3>
+    <p style="color:#d9ad52;font-weight:bold;">Coming Soon — Authorized Testing Only</p>
+    <p>The timesheet system is currently being tested. Do not submit actual payroll information. Employee access will be announced when testing is complete.</p>
+    <a class="link" href="https://script.google.com/a/macros/dadesheriffworkspace.com/s/AKfycbxufpUypj2MdWk8Zd2nDy6NoqbunrL199oyMjAtLlJB95M9S919Ey8bFdftOzmRh1nV/exec" target="_blank" rel="noopener noreferrer">🔒 Open Timesheet System — Authorized Testers</a>
+  </div>
+</section>
 
 <section id="calendar" class="page">
   <button class="back" onclick="show('home')">← Back</button>
@@ -578,6 +590,7 @@ if ('serviceWorker' in navigator) {
 </script>
 <script>
 const dcsoResources = [
+  {name:"Employee Timesheets — Coming Soon",keywords:"timesheet time sheet payroll hours worked pay period",page:"timesheets"},
   {name:"Department Announcements",keywords:"news notices updates",page:"home"},
   {name:"Leave Request Form",keywords:"vacation time off leave",page:"forms"},
   {name:"Overtime Request Form",keywords:"overtime extra hours pay",page:"forms"},
