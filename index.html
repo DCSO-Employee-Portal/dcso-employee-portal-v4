@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1728">
 <title>DCSO Employee Portal</title>
-<!-- Dashboard build: training-dashboard-159 -->
+<!-- Dashboard build: training-counters-160 -->
 
 <script src="https://accounts.google.com/gsi/client" defer></script>
 
@@ -104,8 +104,8 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
   <h3>🔔 Employee Notifications</h3>
 
  <p>Receive notifications when your personal
-   leave or overtime requests are approved or denied,
-   or when your actual overtime hours are verified.</p>
+   leave, overtime or training requests are approved or denied,
+   when your actual overtime hours are verified, or when training completion is recorded.</p>
 
   <p id="employeePushStatus"
      role="status"
@@ -156,6 +156,8 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
 <div id="trainingManagementHome" class="card" hidden>
   <h3>🎓 Training Management</h3>
   <p>Review training requests and record completion.</p>
+  <div id="trainingCountsHome" role="status" aria-live="polite" style="background:#203951;border:1px solid #d9ad52;border-radius:10px;padding:12px;white-space:pre-line;line-height:1.7;">Checking training requests...</div>
+  <button type="button" class="link" style="width:100%;" onclick="refreshTrainingNotifications()">🔄 Refresh Training Counts</button>
   <a class="link" href="https://script.google.com/a/macros/dadesheriffworkspace.com/s/AKfycbykJZW5aPcIvI4xRB-O6dGtvqjaQb8xIMpJrwDEEK8PIyjfAR8QG2qSrGk7-ThwaDnjtw/exec" target="_blank" rel="noopener noreferrer">🎓 Open Training Management Dashboard</a>
 </div>
 
@@ -353,6 +355,8 @@ rel="noopener noreferrer">
 <div id="trainingManagementDivision" class="card" hidden>
   <h3>🎓 Training Management</h3>
   <p>Review training requests and record completion.</p>
+  <div id="trainingCountsDivision" role="status" aria-live="polite" style="background:#203951;border:1px solid #d9ad52;border-radius:10px;padding:12px;white-space:pre-line;line-height:1.7;">Checking training requests...</div>
+  <button type="button" class="link" style="width:100%;" onclick="refreshTrainingNotifications()">🔄 Refresh Training Counts</button>
   <a class="link" href="https://script.google.com/a/macros/dadesheriffworkspace.com/s/AKfycbykJZW5aPcIvI4xRB-O6dGtvqjaQb8xIMpJrwDEEK8PIyjfAR8QG2qSrGk7-ThwaDnjtw/exec" target="_blank" rel="noopener noreferrer">🎓 Open Training Management Dashboard</a>
 </div>
 
@@ -634,6 +638,7 @@ let supervisorRefreshTimer = null;
 let supervisorExpiryTimer = null;
 let supervisorSession = 0;
 let supervisorRequest = 0;
+let trainingRequest = 0;
 
 async function handleSupervisorCredential(response) {
 
@@ -761,6 +766,8 @@ function clearSupervisorSession() {
 
   supervisorSession++;
   supervisorRequest++;
+  trainingRequest++;
+  setTrainingCounts("Checking training requests...");
 
  supervisorCredential = null;
   document.getElementById("trainingManagementHome").hidden = true;
@@ -795,9 +802,47 @@ document.getElementById("pushStatus").textContent =
 
 }
 
+function setTrainingCounts(message) {
+  for (const suffix of ["Home", "Division"]) {
+    document.getElementById("trainingCounts" + suffix).textContent = message;
+  }
+}
+
+async function refreshTrainingNotifications() {
+  if (!supervisorCredential || document.getElementById("trainingManagementHome").hidden) return;
+  const session = supervisorSession;
+  const request = ++trainingRequest;
+  const credential = supervisorCredential;
+  try {
+    const response = await fetch(SUPERVISOR_API, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({credential, action: "trainingStatus"}),
+      cache: "no-store", redirect: "error"
+    });
+    const data = await response.json();
+    if (session !== supervisorSession || request !== trainingRequest) return;
+    if (!response.ok || data.success !== true || data.authenticated !== true || data.authorized !== true ||
+        ![data.trainingPendingCount, data.trainingReviewCount, data.trainingOutstandingCount].every(n => Number.isInteger(n) && n >= 0)) {
+      throw new Error("Training counts unavailable");
+    }
+    setTrainingCounts([
+      "🔴 Pending Training Requests: " + data.trainingPendingCount,
+      "🟠 Administrative Review: " + data.trainingReviewCount,
+      "🔵 Outstanding Training: " + data.trainingOutstandingCount,
+      "Updated: " + new Date().toLocaleTimeString()
+    ].join("\n"));
+  } catch (error) {
+    if (session !== supervisorSession || request !== trainingRequest) return;
+    setTrainingCounts("Training counts unavailable. Please refresh or sign in again.");
+  }
+}
+
 async function refreshSupervisorNotifications() {
 
   if (!supervisorCredential) return;
+
+  void refreshTrainingNotifications();
 
   const session = supervisorSession;
   const request = ++supervisorRequest;
