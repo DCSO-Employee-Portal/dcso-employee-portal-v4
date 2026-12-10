@@ -36,6 +36,7 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#07111e;border-top:1px sol
 nav button{background:none;border:0;color:white;font-size:11px;padding:7px 0;cursor:pointer}
 nav span{display:block;font-size:23px;margin-bottom:5px}
 @media(min-width:650px){.tiles{grid-template-columns:repeat(3,1fr)}}
+[hidden]{display:none!important;}
 </style>
 </head>
 <body>
@@ -105,7 +106,7 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
 
  <p>Receive notifications when your personal
    leave, overtime or training requests are approved or denied,
-   when your actual overtime hours are verified, or when training completion is recorded.</p>
+   when your actual overtime hours are verified, when training completion is recorded, or when your timesheet is approved or returned.</p>
 
   <p id="employeePushStatus"
      role="status"
@@ -182,6 +183,11 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
 
 </div>
 
+<div id="timesheetNotificationPanel" hidden style="background:#203951;border:1px solid #d9ad52;border-radius:10px;padding:14px;margin:12px 0;">
+  <h3>📋 Timesheet Notifications</h3>
+  <p id="timesheetPendingCount" role="status" aria-live="polite">Checking timesheet approvals...</p>
+  <a id="timesheetReviewLink" class="link" hidden href="https://script.google.com/a/macros/dadesheriffworkspace.com/s/AKfycbxufpUypj2MdWk8Zd2nDy6NoqbunrL199oyMjAtLlJB95M9S919Ey8bFdftOzmRh1nV/exec" target="_blank" rel="noopener noreferrer">📋 Review Timesheets</a>
+</div>
     <a class="link"
        href="https://script.google.com/a/macros/dadesheriffworkspace.com/s/AKfycbw5zNAwQS66s_T0f8XhOf3nhSj9akXUjHxuxdRYo7qBQKMyK2PQZMOY5L_ZfPFqMcfM/exec"
        target="_blank"
@@ -653,6 +659,7 @@ let supervisorExpiryTimer = null;
 let supervisorSession = 0;
 let supervisorRequest = 0;
 let trainingRequest = 0;
+let timesheetCandidate = false;
 
 async function handleSupervisorCredential(response) {
 
@@ -715,6 +722,7 @@ async function verifyEmployeeAccess() {
     }
 
     // UI visibility only; Apps Script independently enforces authorization.
+    timesheetCandidate = ["tbradford@dadesheriffworkspace.com", "mcole@dadesheriffworkspace.com"].includes(String(data.email || "").trim().toLowerCase());
     const trainingAuthorized = String(data.email || "").trim().toLowerCase() === "hgeddie@dadesheriffworkspace.com";
     document.getElementById("trainingManagementHome").hidden = !trainingAuthorized;
     document.getElementById("trainingManagementDivision").hidden = !trainingAuthorized;
@@ -781,6 +789,10 @@ function clearSupervisorSession() {
   supervisorSession++;
   supervisorRequest++;
   trainingRequest++;
+  timesheetCandidate = false;
+  document.getElementById("timesheetNotificationPanel").hidden = true;
+  document.getElementById("timesheetReviewLink").hidden = true;
+  document.getElementById("timesheetPendingCount").textContent = "Checking timesheet approvals...";
   setTrainingCounts("Checking training requests...");
 
  supervisorCredential = null;
@@ -862,6 +874,8 @@ async function refreshSupervisorNotifications() {
   const request = ++supervisorRequest;
   const credential = supervisorCredential;
 
+  document.getElementById("timesheetNotificationPanel").hidden = true;
+  document.getElementById("timesheetReviewLink").hidden = true;
   setSupervisorStatus("Checking supervisor notifications...");
 
   try {
@@ -932,7 +946,7 @@ if (
     const badge =
       document.getElementById("notificationBadge");
 
-    badge.textContent = data.pendingCount;
+    badge.textContent = "…";
 
     badge.style.display = "inline-block";
 
@@ -961,6 +975,8 @@ document.getElementById("employeeSignOut").style.display = "none";
     setSupervisorStatus(
       "Last updated: " + new Date().toLocaleTimeString()
     );
+let combinedCount = data.pendingCount;
+let partialCount = false;
 const overtimePanel = document.getElementById("overtimeNotificationPanel");
 const overtimeCount = document.getElementById("overtimePendingCount");
 
@@ -1000,8 +1016,9 @@ try {
       "Pending Overtime Requests: " +
       overtimeData.overtimePendingCount;
 
+    combinedCount += overtimeData.overtimePendingCount;
     overtimePanel.style.display = "block";
-  }
+  } else if (overtimeResult.status !== 403) { partialCount = true; }
 
 } catch (overtimeError) {
   if (
@@ -1010,8 +1027,43 @@ try {
   ) return;
 
   overtimePanel.style.display = "none";
+  partialCount = true;
   console.error("Overtime notification check failed.");
 }
+    if (timesheetCandidate) {
+      const panel = document.getElementById("timesheetNotificationPanel");
+      const label = document.getElementById("timesheetPendingCount");
+      const link = document.getElementById("timesheetReviewLink");
+      try {
+        const response = await fetch(SUPERVISOR_API, {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({credential, action: "timesheetStatus"}),
+          cache: "no-store", redirect: "error"
+        });
+        const ts = await response.json();
+        if (session !== supervisorSession || request !== supervisorRequest) return;
+        if (response.status === 403 && ts.authorized === false) {
+          panel.hidden = true;
+        } else if (response.ok && ts.success === true && ts.authenticated === true && ts.authorized === true &&
+            Number.isSafeInteger(ts.timesheetPendingCount) && ts.timesheetPendingCount >= 0 &&
+            ["TEST", "LIVE"].includes(ts.mode) && Number.isSafeInteger(ts.capturedAt) &&
+            Date.now() - ts.capturedAt <= 600000 && ts.capturedAt <= Date.now() + 30000) {
+          label.textContent = (ts.mode === "TEST" ? "[TEST] " : "") + "Pending Timesheet Approvals: " + ts.timesheetPendingCount;
+          combinedCount += ts.timesheetPendingCount;
+          panel.hidden = false;
+          link.hidden = false;
+        } else { throw new Error("Timesheet counts unavailable"); }
+      } catch (_) {
+        if (session !== supervisorSession || request !== supervisorRequest) return;
+        label.textContent = "Timesheet counts unavailable. Please refresh.";
+        panel.hidden = false;
+        link.hidden = true;
+        partialCount = true;
+      }
+    }
+    badge.textContent = combinedCount + (partialCount ? "+" : "");
+    badge.style.background = partialCount ? "#a16207" : combinedCount > 0 ? "#dc2626" : "#15803d";
+    badge.title = partialCount ? "Partial approval count; some counts unavailable" : "Pending leave, overtime and authorized timesheet approvals";
     if (!supervisorRefreshTimer) {
 
       supervisorRefreshTimer = setInterval(() => {
