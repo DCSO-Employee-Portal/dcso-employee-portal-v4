@@ -141,6 +141,10 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
     Check Employee Notification Status
   </button>
 
+  <button type="button" class="link" style="width:100%;" onclick="changeEmployeePush('testEmployeeDevice')">Test My Notifications</button>
+  <button type="button" class="link" style="width:100%;" onclick="changeEmployeePush('repairEmployeeDevice')">Repair Notifications</button>
+  <p style="font-size:13px;">Repair replaces this browser's push token. Supervisors must re-enable supervisor notifications afterward.</p>
+
   <button type="button"
      id="employeeSignOut"
      class="link"
@@ -1146,6 +1150,7 @@ const PUSH_CONFIG = {
 const PUSH_VAPID = "BFKBXocD9IyuTKYpS7wvVWSYZDI3PLBjwc5AAxQPX7R1wUpTZwKvz_hjdoJdUQbQThsUvu-HMlSxI9g3cKIBGR8";
 let pushBusy = false;
 let pushModules;
+let foregroundListenerInstalled = false;
 async function loadPush() {
   if (!pushModules) {
     pushModules = Promise.all([
@@ -1156,7 +1161,19 @@ async function loadPush() {
   const [app, msg] = await pushModules;
   if (!(await msg.isSupported())) throw new Error('Push is not supported on this browser.');
   const instance = app.getApps().find(a => a.name === 'dcso-push') || app.initializeApp(PUSH_CONFIG, 'dcso-push');
-  return {msg, messaging: msg.getMessaging(instance)};
+  const messaging = msg.getMessaging(instance);
+  if (!foregroundListenerInstalled) {
+    msg.onMessage(messaging, async () => {
+      const status = document.getElementById('employeePushStatus');
+      if (status) status.textContent = 'Push received on this device.';
+      try {
+        const registration = await navigator.serviceWorker.ready;
+        await registration.showNotification('DCSO Employee Portal', {body:'You have a new portal notification.', icon:'./icon-512.png'});
+      } catch (_) { /* Foreground status remains visible. */ }
+    });
+    foregroundListenerInstalled = true;
+  }
+  return {msg, messaging};
 }
  async function changeEmployeePush(action) {
 
@@ -1189,7 +1206,7 @@ async function loadPush() {
     }
 
     if (
-      action === "registerEmployeeDevice" &&
+      ["registerEmployeeDevice", "repairEmployeeDevice"].includes(action) &&
       Notification.permission !== "granted"
     ) {
 
@@ -1226,6 +1243,14 @@ async function loadPush() {
       throw new Error("Unexpected service worker scope.");
     }
 
+    await registration.update().catch(() => {});
+    if (action === 'repairEmployeeDevice') {
+      if (!confirm('Replace this device notification token? Supervisors must re-enable supervisor notifications afterward.')) return;
+      if (session !== supervisorSession) return;
+      report('Replacing device notification token...');
+      await msg.deleteToken(messaging);
+      action = 'registerEmployeeDevice';
+    }
     const token = await msg.getToken(messaging, {
       vapidKey: PUSH_VAPID,
       serviceWorkerRegistration: ready
@@ -1257,13 +1282,17 @@ async function loadPush() {
 
     if (!response.ok || data.success !== true) {
       throw new Error(
-        data.message || "Employee notification request failed."
+        (data.message || "Employee notification request failed.") + (data.errorCode ? " (" + data.errorCode + ")" : "")
       );
     }
 
+    if (action === 'testEmployeeDevice') {
+      report(data.message || 'Firebase accepted the test. Confirm receipt.');
+      return;
+    }
     report(
       data.enabled === true
-        ? "Employee notifications enabled."
+        ? "Employee notifications registered — use Test My Notifications to verify delivery."
         : "Employee notifications disabled or not registered."
     );
 
