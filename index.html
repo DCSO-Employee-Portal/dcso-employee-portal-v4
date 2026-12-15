@@ -102,7 +102,13 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
      style="color:#d9ad52;font-weight:bold;">
   </p>
 
-  <h3>🔔 Employee Notifications</h3>
+  <h3>🔔 Employee Notifications <span id="inboxBadge" hidden style="background:#dc2626;color:white;border-radius:20px;padding:4px 11px;"></span></h3>
+  <div id="personalInbox">
+    <p id="inboxStatus" role="status" aria-live="polite">Checking personal notifications...</p>
+    <button type="button" class="link" onclick="refreshInbox()">Refresh notifications</button>
+    <button type="button" class="link" onclick="updateInbox('inboxMarkAllRead')">Mark all as read</button>
+    <div id="inboxItems"></div>
+  </div>
 
  <p>Receive notifications when your personal
    leave, overtime or training requests are approved or denied,
@@ -664,6 +670,54 @@ let supervisorSession = 0;
 let supervisorRequest = 0;
 let trainingRequest = 0;
 let timesheetCandidate = false;
+let inboxRequest = 0;
+let inboxBusy = false;
+function resetInbox() {
+  inboxRequest++; inboxBusy = false;
+  document.getElementById('inboxBadge').hidden = true;
+  document.getElementById('inboxBadge').textContent = '';
+  document.getElementById('inboxItems').replaceChildren();
+  document.getElementById('inboxStatus').textContent = 'Checking personal notifications...';
+}
+async function inboxCall(action, id) {
+  const response = await fetch(SUPERVISOR_API, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({credential:supervisorCredential,action,id}),cache:'no-store',redirect:'error'});
+  const data = await response.json();
+  if (!response.ok || data.success !== true) throw new Error('Inbox unavailable');
+  return data;
+}
+async function refreshInbox() {
+  if (!supervisorCredential || inboxBusy || document.getElementById('employeePanel').style.display === 'none') return;
+  const session = supervisorSession, request = ++inboxRequest;
+  const status = document.getElementById('inboxStatus'), badge = document.getElementById('inboxBadge'), list = document.getElementById('inboxItems');
+  try {
+    const data = await inboxCall('inboxList');
+    if (session !== supervisorSession || request !== inboxRequest) return;
+    if (!Number.isSafeInteger(data.unreadCount) || data.unreadCount < 0 || !Array.isArray(data.items)) throw new Error('Invalid inbox');
+    badge.textContent = String(data.unreadCount); badge.hidden = data.unreadCount === 0;
+    status.textContent = data.unreadCount + ' unread notification(s). ' + (data.hasMore ? 'Showing latest 100. ' : '') + (data.items.length ? '' : 'No recent notifications.');
+    list.replaceChildren();
+    for (const item of data.items) {
+      const card = document.createElement('div'); card.style.cssText = 'border:1px solid #40556a;border-radius:8px;padding:12px;margin:8px 0;';
+      const title = document.createElement('strong'); title.textContent = (item.read ? '' : '● ') + item.title;
+      const body = document.createElement('p'); body.textContent = item.body;
+      const date = document.createElement('small'); date.textContent = new Date(item.createdAt).toLocaleString();
+      card.append(title,body,date);
+      if (!item.read) { const button = document.createElement('button'); button.type='button'; button.className='link'; button.textContent='Mark as read'; button.addEventListener('click',()=>updateInbox('inboxMarkRead',item.id)); card.append(button); }
+      list.append(card);
+    }
+  } catch (_) {
+    if (session !== supervisorSession || request !== inboxRequest) return;
+    badge.hidden = true; list.replaceChildren(); status.textContent = 'Personal notifications unavailable. Use Refresh notifications to retry.';
+  }
+}
+async function updateInbox(action,id) {
+  if (!supervisorCredential || inboxBusy) return;
+  const session = supervisorSession; inboxBusy = true; inboxRequest++;
+  try { await inboxCall(action,id); }
+  catch (_) { if (session === supervisorSession) document.getElementById('inboxStatus').textContent = 'Unable to mark notifications as read. Please retry.'; return; }
+  finally { if (session === supervisorSession) inboxBusy = false; }
+  if (session === supervisorSession) await refreshInbox();
+}
 
 async function handleSupervisorCredential(response) {
 
@@ -726,7 +780,7 @@ async function verifyEmployeeAccess() {
     }
 
     // UI visibility only; Apps Script independently enforces authorization.
-    timesheetCandidate = ["tbradford@dadesheriffworkspace.com", "mcole@dadesheriffworkspace.com"].includes(String(data.email || "").trim().toLowerCase());
+    timesheetCandidate = ["tbradford@dadesheriffworkspace.com", "mcole@dadesheriffworkspace.com", "cyork@dadesheriffworkspace.com", "cpayne@dadesheriffworkspace.com", "draley@dadesheriffworkspace.com"].includes(String(data.email || "").trim().toLowerCase());
     const trainingAuthorized = String(data.email || "").trim().toLowerCase() === "hgeddie@dadesheriffworkspace.com";
     document.getElementById("trainingManagementHome").hidden = !trainingAuthorized;
     document.getElementById("trainingManagementDivision").hidden = !trainingAuthorized;
@@ -791,6 +845,7 @@ function setSupervisorStatus(message, isError = false) {
 function clearSupervisorSession() {
 
   supervisorSession++;
+  resetInbox();
   supervisorRequest++;
   trainingRequest++;
   timesheetCandidate = false;
@@ -873,6 +928,7 @@ async function refreshSupervisorNotifications() {
   if (!supervisorCredential) return;
 
   void refreshTrainingNotifications();
+  void refreshInbox();
 
   const session = supervisorSession;
   const request = ++supervisorRequest;
@@ -1166,6 +1222,7 @@ async function loadPush() {
     msg.onMessage(messaging, async () => {
       const status = document.getElementById('employeePushStatus');
       if (status) status.textContent = 'Push received on this device.';
+      void refreshInbox();
       try {
         const registration = await navigator.serviceWorker.ready;
         await registration.showNotification('DCSO Employee Portal', {body:'You have a new portal notification.', icon:'./icon-512.png'});
@@ -1288,6 +1345,7 @@ async function loadPush() {
 
     if (action === 'testEmployeeDevice') {
       report(data.message || 'Firebase accepted the test. Confirm receipt.');
+      void refreshInbox();
       return;
     }
     report(
