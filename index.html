@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1728">
 <title>DCSO Employee Portal</title>
-<!-- Dashboard build: announcement-counts-162 -->
+<!-- Dashboard build: announcement-production-163 -->
 
 <script src="https://accounts.google.com/gsi/client" defer></script>
 
@@ -112,7 +112,7 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
 
  <p>Receive notifications when your personal
    leave, overtime or training requests are approved or denied,
-   when your actual overtime hours are verified, when training completion is recorded, or when your timesheet is approved or returned.</p>
+   when your actual overtime hours are verified, when training completion is recorded, or when your timesheet is approved or returned, or when a new announcement is assigned to you.</p>
 
   <p id="employeePushStatus"
      role="status"
@@ -263,7 +263,7 @@ href="https://drive.google.com/drive/folders/1p6X6dOmNmi9ZrBu-EJ7gHPiMsynCYX0b"
     📢 View Existing Department Announcements
   </a>
   <div id="announcementPilot" hidden>
-    <p style="color:#d9ad52;font-weight:bold;">New Announcement System — TEST MODE</p>
+    <p id="announcementMode" style="color:#d9ad52;font-weight:bold;">Secure Announcement System</p>
     <div id="announcementCounts" role="status" aria-live="polite" style="background:#203951;border:1px solid #40556a;border-radius:10px;padding:12px;line-height:1.8;">
       <div>🔵 Unread Announcements: <strong id="announcementUnread">—</strong></div>
       <div>🔴 Acknowledgments Required: <strong id="announcementPending">—</strong></div>
@@ -271,7 +271,7 @@ href="https://drive.google.com/drive/folders/1p6X6dOmNmi9ZrBu-EJ7gHPiMsynCYX0b"
     </div>
     <button type="button" class="link" style="width:100%;" onclick="refreshAnnouncementCounts()">🔄 Refresh Announcement Counts</button>
     <a class="link" href="https://script.google.com/a/macros/dadesheriffworkspace.com/s/AKfycbxjxXdlsxvFKxZUYkYgsU2fCvlN0KAQ3F1eaTSQ1YAfv15LJpWkOoX_JV12vsuPbv5M/exec" target="_blank" rel="noopener noreferrer">📢 Open Secure Announcement System</a>
-    <p>Controlled testing only. Sign in with your approved DCSO Workspace account.</p>
+    <p>View announcements assigned to your DCSO Workspace account.</p>
   </div>
 </div>
 
@@ -693,7 +693,7 @@ function resetAnnouncementCounts(message = 'Checking announcement counts...') {
   document.getElementById('announcementCountStatus').textContent = message;
 }
 async function refreshAnnouncementCounts() {
-  if (!supervisorCredential || document.getElementById('announcementPilot').hidden) return;
+  if (!supervisorCredential || document.getElementById('employeePanel').style.display === 'none') return;
   const session = supervisorSession, request = ++announcementRequest;
   const credential = supervisorCredential;
   resetAnnouncementCounts();
@@ -705,9 +705,11 @@ async function refreshAnnouncementCounts() {
     });
     const data = await response.json();
     if (session !== supervisorSession || request !== announcementRequest) return;
-    if (!response.ok || data.success !== true || data.authenticated !== true || data.authorized !== true || data.mode !== 'TEST' ||
+    if (!response.ok || data.success !== true || data.authenticated !== true || data.authorized !== true || !['TEST','LIVE'].includes(data.mode) ||
         ![data.unread,data.pending].every(n => Number.isSafeInteger(n) && n >= 0) ||
         !Number.isSafeInteger(data.capturedAt) || data.capturedAt > Date.now()+5000 || Date.now()-data.capturedAt >= 120000) throw new Error('Counts unavailable');
+    document.getElementById('announcementMode').textContent = data.mode === 'TEST' ? 'Secure Announcement System — TEST MODE' : 'Secure Announcement System';
+    document.getElementById('announcementPilot').hidden = false;
     document.getElementById('announcementUnread').textContent = String(data.unread);
     document.getElementById('announcementPending').textContent = String(data.pending);
     document.getElementById('announcementCountStatus').textContent = 'Updated: '+new Date(data.capturedAt).toLocaleTimeString();
@@ -716,6 +718,7 @@ async function refreshAnnouncementCounts() {
     }, Math.max(0,120000-(Date.now()-data.capturedAt)));
   } catch (_) {
     if (session !== supervisorSession || request !== announcementRequest) return;
+    document.getElementById('announcementPilot').hidden = true;
     resetAnnouncementCounts('Announcement counts unavailable. Refresh to retry.');
   }
 }
@@ -827,7 +830,7 @@ async function verifyEmployeeAccess() {
     }
 
     // UI visibility only; Apps Script independently enforces authorization.
-    document.getElementById("announcementPilot").hidden = !["tbradford@dadesheriffworkspace.com", "rroach@dadesheriffworkspace.com"].includes(String(data.email || "").trim().toLowerCase());
+    document.getElementById("announcementPilot").hidden = true;
     timesheetCandidate = ["tbradford@dadesheriffworkspace.com", "mcole@dadesheriffworkspace.com", "cyork@dadesheriffworkspace.com", "cpayne@dadesheriffworkspace.com", "draley@dadesheriffworkspace.com"].includes(String(data.email || "").trim().toLowerCase());
     const trainingAuthorized = String(data.email || "").trim().toLowerCase() === "hgeddie@dadesheriffworkspace.com";
     document.getElementById("trainingManagementHome").hidden = !trainingAuthorized;
@@ -1275,6 +1278,7 @@ async function loadPush() {
       const status = document.getElementById('employeePushStatus');
       if (status) status.textContent = 'Push received on this device.';
       void refreshInbox();
+      void refreshAnnouncementCounts();
       try {
         const registration = await navigator.serviceWorker.ready;
         await registration.showNotification('DCSO Employee Portal', {body:'You have a new portal notification.', icon:'./icon-512.png'});
