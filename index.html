@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1728">
 <title>DCSO Employee Portal</title>
-<!-- Dashboard build: training-counters-160 -->
+<!-- Dashboard build: announcement-pilot-161 -->
 
 <script src="https://accounts.google.com/gsi/client" defer></script>
 
@@ -260,8 +260,13 @@ href="https://drive.google.com/drive/folders/1p6X6dOmNmi9ZrBu-EJ7gHPiMsynCYX0b"
 
      target="_blank"
      rel="noopener noreferrer">
-    📢 View Department Announcements
+    📢 View Existing Department Announcements
   </a>
+  <div id="announcementPilot" hidden>
+    <p style="color:#d9ad52;font-weight:bold;">New Announcement System — TEST MODE</p>
+    <a class="link" href="https://script.google.com/a/macros/dadesheriffworkspace.com/s/AKfycbxjxXdlsxvFKxZUYkYgsU2fCvlN0KAQ3F1eaTSQ1YAfv15LJpWkOoX_JV12vsuPbv5M/exec" target="_blank" rel="noopener noreferrer">📢 Open Secure Announcement System</a>
+    <p>Controlled testing only. Sign in with your approved DCSO Workspace account.</p>
+  </div>
 </div>
 
 <div class="tiles">
@@ -780,6 +785,7 @@ async function verifyEmployeeAccess() {
     }
 
     // UI visibility only; Apps Script independently enforces authorization.
+    document.getElementById("announcementPilot").hidden = !["tbradford@dadesheriffworkspace.com", "rroach@dadesheriffworkspace.com"].includes(String(data.email || "").trim().toLowerCase());
     timesheetCandidate = ["tbradford@dadesheriffworkspace.com", "mcole@dadesheriffworkspace.com", "cyork@dadesheriffworkspace.com", "cpayne@dadesheriffworkspace.com", "draley@dadesheriffworkspace.com"].includes(String(data.email || "").trim().toLowerCase());
     const trainingAuthorized = String(data.email || "").trim().toLowerCase() === "hgeddie@dadesheriffworkspace.com";
     document.getElementById("trainingManagementHome").hidden = !trainingAuthorized;
@@ -846,6 +852,7 @@ function clearSupervisorSession() {
 
   supervisorSession++;
   resetInbox();
+  document.getElementById("announcementPilot").hidden = true;
   supervisorRequest++;
   trainingRequest++;
   timesheetCandidate = false;
