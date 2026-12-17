@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1728">
 <title>DCSO Employee Portal</title>
-<!-- Dashboard build: notification-cleanup-164 -->
+<!-- Dashboard build: user-experience-165 -->
 
 <script src="https://accounts.google.com/gsi/client" defer></script>
 
@@ -37,6 +37,8 @@ nav button{background:none;border:0;color:white;font-size:11px;padding:7px 0;cur
 nav span{display:block;font-size:23px;margin-bottom:5px}
 @media(min-width:650px){.tiles{grid-template-columns:repeat(3,1fr)}}
 [hidden]{display:none!important;}
+
+.homeHeading{margin:12px 0 4px}.homeSub{color:#c4cfda;font-size:14px;text-align:center;margin:0 0 14px}.attentionGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.attentionItem{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;text-decoration:none;background:#203951;color:white;border:1px solid #40556a;border-radius:10px;padding:12px;font:inherit;min-height:58px;cursor:pointer}.attentionItem strong{color:#f0ce83;font-size:21px}.attentionItem strong.alertCount{color:#ff9999}.homeDetails{border-top:1px solid #40556a;margin-top:12px;padding-top:10px}.homeDetails summary{cursor:pointer;color:#f0ce83;font-weight:bold;padding:10px 0}.homeDetails .link{width:100%;text-align:left}.quickHeading{margin:18px 0 0;font-size:19px;color:#d9ad52}#home .tiles{margin-top:10px;gap:9px}#home .tile{min-height:84px;border-radius:12px;padding:9px;font-size:14px}#home .tile span{font-size:23px;margin-bottom:6px}#home .card{padding:13px;margin:10px 0}#home .card h3{margin-bottom:8px}#home #supervisorStatus{margin:6px 0}#home #employeeName{margin:8px 0}#home #supervisorName,#home #supervisorScope{margin:5px 0}#home .compactSearch{margin:10px 0}#home .compactSearch input{background:#f5f7fa;color:#172332}#home .smallAction{font-size:13px;padding:8px 10px}#home .attentionItem:focus-visible,#home summary:focus-visible{outline:2px solid #f0ce83;outline-offset:3px} @media(max-width:360px){.attentionItem{font-size:13px;padding:8px}}
 </style>
 </head>
 <body>
@@ -45,14 +47,14 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
 
 <main>
 <section id="home" class="page active">
-<h1>Welcome to the Employee Portal</h1>
-<p class="intro">Department resources, forms, schedules and information in one place.</p>
+<h1 class="homeHeading">Employee Portal</h1>
+<p class="homeSub">Dade County Sheriff’s Office</p>
 <!-- DCSO Secure Notification Center -->
 
 <div class="card" id="notificationCenter">
 
   <h3>
-    🔔 Notifications
+    🔔 Attention Center
 
     <span id="notificationBadge"
       style="display:none;
@@ -65,7 +67,7 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
     </span>
   </h3>
 
-  <p>View important updates and items requiring your attention.</p>
+
 
   <div id="supervisorLogin">
 
@@ -102,6 +104,12 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
      style="color:#d9ad52;font-weight:bold;">
   </p>
 
+  <div class="attentionGrid">
+    <button type="button" class="attentionItem" onclick="openHomeDetails('inboxDetails')">Unread notifications <strong id="quickInbox">—</strong></button>
+    <a class="attentionItem" id="quickAnnouncements" hidden target="_blank" rel="noopener noreferrer">Unread announcements <strong id="quickUnread">—</strong></a>
+    <a class="attentionItem" id="quickAcknowledgments" hidden target="_blank" rel="noopener noreferrer">Required acknowledgments <strong id="quickPending">—</strong></a>
+  </div>
+  <details class="homeDetails" id="inboxDetails"><summary>Employee notifications &amp; history</summary>
   <h3>🔔 Employee Notifications <span id="inboxBadge" hidden style="background:#dc2626;color:white;border-radius:20px;padding:4px 11px;"></span></h3>
   <div id="personalInbox">
     <p id="inboxStatus" role="status" aria-live="polite">Checking personal notifications...</p>
@@ -112,8 +120,9 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
     <p id="inboxHistoryNote" hidden>History includes archived notifications within the existing 90-day window. Clearing alerts does not change pending approvals.</p>
     <div id="inboxItems"></div>
     <button type="button" class="link" id="inboxMore" hidden onclick="refreshInbox(true)">Load more</button>
-  </div>
+  </div></details>
 
+ <details class="homeDetails" id="employeeSettings"><summary>Employee notification settings</summary>
  <p>Receive notifications when your personal
    leave, overtime or training requests are approved or denied,
    when your actual overtime hours are verified, when training completion is recorded, or when your timesheet is approved or returned, or when a new announcement is assigned to you.</p>
@@ -163,7 +172,7 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
     🔒 Sign Out of Notifications
   </button>
 
-  <hr style="border:0;border-top:1px solid #40556a;margin:20px 0;">
+  </details>
 
 </div>
 
@@ -184,6 +193,12 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
 
     <p id="supervisorScope"></p>
 
+<div class="attentionGrid" id="supervisorQuick">
+  <a class="attentionItem" id="quickLeave" target="_blank" rel="noopener noreferrer">Leave approvals <strong id="quickLeaveCount">—</strong></a>
+  <a class="attentionItem" id="quickOvertime" hidden target="_blank" rel="noopener noreferrer">Overtime approvals <strong id="quickOvertimeCount">—</strong></a>
+  <a class="attentionItem" id="quickTimesheet" hidden target="_blank" rel="noopener noreferrer">Timesheet approvals <strong id="quickTimesheetCount">—</strong></a>
+</div>
+<details class="homeDetails" id="supervisorDetails"><summary>Supervisor tools &amp; notification settings</summary>
 <div id="overtimeNotificationPanel"
      style="display:none;background:#203951;border:1px solid #d9ad52;border-radius:10px;padding:14px;margin:12px 0;">
 
@@ -234,14 +249,13 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
        🔒 Sign Out of Notifications
     </button>
 
-  </div>
+  </details></div>
 
 </div>
 
 <!-- End DCSO Secure Notification Center -->
-<div class="card">
+<div class="card compactSearch">
   <h3>🔎 DCSO Smart Search</h3>
-  <p>Search department forms, policies, training and resources.</p>
 
   <input
     type="search"
@@ -254,8 +268,20 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
   <div id="dcsoResults" aria-live="polite"></div>
 </div>
 
-<div class="card">
-  <h3>📢 Department Announcements</h3>
+<h2 class="quickHeading">Quick Access</h2>
+<div class="tiles">
+<button class="tile" onclick="window.open('https://mail.google.com/a/dadesheriffworkspace.com','_blank','noopener,noreferrer')"><span>✉️</span>Workspace Email</button>
+<button class="tile" onclick="show('calendar')"><span>▦</span>Department Calendar</button>
+<button class="tile" onclick="show('forms')"><span>☑</span>Forms & Reports</button>
+<button class="tile" onclick="show('timesheets')"><span>🕒</span>Employee Timesheets</button>
+<button class="tile" onclick="show('training')"><span>🎓</span>Training Division</button>
+<button class="tile" onclick="show('policies')"><span>📋</span>Policies & SOPs</button>
+<button class="tile" onclick="show('divisions')"><span>🛡️</span>Division Resources</button>
+<button class="tile" onclick="show('resources')"><span>📁</span>Employee Resources</button>
+<button class="tile" onclick="openAnnouncementHome()"><span>📢</span>Announcements</button>
+<button class="tile" onclick="openHomeDetails('employeeSettings')"><span>⚙️</span>Settings &amp; Support</button>
+</div>
+<details class="card homeDetails" id="announcementDetails"><summary>📢 Announcement resources &amp; status</summary>
   <p>Important department notices, updates,
   and employee announcements.</p>
   <a class="link"
@@ -277,18 +303,8 @@ href="https://drive.google.com/drive/folders/1p6X6dOmNmi9ZrBu-EJ7gHPiMsynCYX0b"
     <a class="link" href="https://script.google.com/a/macros/dadesheriffworkspace.com/s/AKfycbxjxXdlsxvFKxZUYkYgsU2fCvlN0KAQ3F1eaTSQ1YAfv15LJpWkOoX_JV12vsuPbv5M/exec" target="_blank" rel="noopener noreferrer">📢 Open Secure Announcement System</a>
     <p>View announcements assigned to your DCSO Workspace account.</p>
   </div>
-</div>
+</details>
 
-<div class="tiles">
-<button class="tile" onclick="window.open('https://mail.google.com/a/dadesheriffworkspace.com','_blank','noopener,noreferrer')"><span>✉️</span>Workspace Email</button>
-<button class="tile" onclick="show('calendar')"><span>▦</span>Department Calendar</button>
-<button class="tile" onclick="show('forms')"><span>☑</span>Forms & Reports</button>
-<button class="tile" onclick="show('timesheets')"><span>🕒</span>Employee Timesheets</button>
-<button class="tile" onclick="show('training')"><span>🎓</span>Training Division</button>
-<button class="tile" onclick="show('policies')"><span>📋</span>Policies & SOPs</button>
-<button class="tile" onclick="show('divisions')"><span>🛡️</span>Division Resources</button>
-<button class="tile" onclick="show('resources')"><span>📁</span>Employee Resources</button>
-</div>
 </section>
 
 
@@ -595,6 +611,19 @@ rel="noopener noreferrer">
 </nav>
 
 <script>
+function openHomeDetails(id) {
+  show('home');
+  const panel=document.getElementById(id);
+  if (document.getElementById('employeePanel').style.display==='none' && id!=='announcementDetails') {
+    document.getElementById('notificationCenter').scrollIntoView({block:'start'}); return;
+  }
+  panel.open=true; panel.scrollIntoView({block:'start'});
+}
+function openAnnouncementHome(){
+  const pilot=document.getElementById('announcementPilot');
+  if(!pilot.hidden){const a=pilot.querySelector('a');window.open(a.href,'_blank','noopener,noreferrer');}
+  else openHomeDetails('announcementDetails');
+}
 function show(id) {
   document.querySelectorAll('.page').forEach(p => {
     p.classList.toggle('active', p.id === id);
@@ -927,6 +956,8 @@ function setSupervisorStatus(message, isError = false) {
 function clearSupervisorSession() {
 
   supervisorSession++;
+  document.getElementById('quickLeaveCount').textContent='—';
+  for(const id of ['inboxDetails','employeeSettings','supervisorDetails']) document.getElementById(id).open=false;
   resetInbox();
   announcementRequest++;
   resetAnnouncementCounts();
@@ -1121,6 +1152,7 @@ document.getElementById("employeeSignOut").style.display = "none";
     setSupervisorStatus(
       "Last updated: " + new Date().toLocaleTimeString()
     );
+document.getElementById('quickLeaveCount').textContent=String(data.pendingCount);
 let combinedCount = data.pendingCount;
 let partialCount = false;
 const overtimePanel = document.getElementById("overtimeNotificationPanel");
@@ -1489,6 +1521,36 @@ async function changePush(action) {
   } finally { pushBusy = false; }
 }
 
+</script>
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ const linkByText=(root,word)=>Array.from(root.querySelectorAll('a')).find(a=>a.textContent.includes(word));
+ $('quickLeave').href=linkByText($('supervisorPanel'),'Review Leave').href;
+ $('quickOvertime').href=linkByText($('supervisorPanel'),'Review Overtime').href;
+ $('quickTimesheet').href=$('timesheetReviewLink').href;
+ for(const id of ['quickAnnouncements','quickAcknowledgments']) $(id).href=$('announcementPilot').querySelector('a').href;
+ function set(id,value){const e=$(id);e.textContent=value;e.classList.toggle('alertCount',Number(value)>0);}
+ function sync(){
+  const employee=$('employeePanel').style.display!=='none';
+  const sup=$('supervisorPanel').style.display!=='none';
+  const inbox=$('inboxStatus').textContent;
+  const badge=$('inboxBadge').textContent;
+  set('quickInbox',employee && /^\d+$/.test(badge) && !/unavailable/i.test(inbox)?badge:'—');
+  const ann=employee&&!$('announcementPilot').hidden;
+  $('quickAnnouncements').hidden=$('quickAcknowledgments').hidden=!ann;
+  set('quickUnread',ann?$('announcementUnread').textContent:'—');
+  set('quickPending',ann?$('announcementPending').textContent:'—');
+  $('quickOvertime').hidden=!sup||$('overtimeNotificationPanel').style.display==='none';
+  $('quickTimesheet').hidden=!sup||$('timesheetNotificationPanel').hidden||$('timesheetReviewLink').hidden;
+  const count=id=>($(id).textContent.match(/:\s*(\d+)\s*$/)||[])[1]||'—';
+  set('quickOvertimeCount',count('overtimePendingCount'));set('quickTimesheetCount',count('timesheetPendingCount'));
+  $('quickLeaveCount').classList.toggle('alertCount',Number($('quickLeaveCount').textContent)>0);
+ }
+ const observer=new MutationObserver(sync);
+ for(const id of ['employeePanel','supervisorPanel','inboxBadge','inboxStatus','announcementPilot','announcementUnread','announcementPending','overtimeNotificationPanel','overtimePendingCount','timesheetNotificationPanel','timesheetPendingCount','timesheetReviewLink','quickLeaveCount']) observer.observe($(id),{attributes:true,attributeFilter:['hidden','style'],childList:true,characterData:true,subtree:false});
+ sync();
+})();
 </script>
 </body>
 </html>
