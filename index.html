@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1728">
 <title>DCSO Employee Portal</title>
-<!-- Dashboard build: user-experience-165 -->
+<!-- Dashboard build: equipment-supply-166 -->
 
 <script src="https://accounts.google.com/gsi/client" defer></script>
 
@@ -274,6 +274,7 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
 <button class="tile" onclick="show('calendar')"><span>▦</span>Department Calendar</button>
 <button class="tile" onclick="show('forms')"><span>☑</span>Forms & Reports</button>
 <button class="tile" onclick="show('timesheets')"><span>🕒</span>Employee Timesheets</button>
+<button type="button" class="tile" onclick="show('equipmentSupply')"><span>📦</span>Equipment &amp; Supplies</button>
 <button class="tile" onclick="show('training')"><span>🎓</span>Training Division</button>
 <button class="tile" onclick="show('policies')"><span>📋</span>Policies & SOPs</button>
 <button class="tile" onclick="show('divisions')"><span>🛡️</span>Division Resources</button>
@@ -307,6 +308,18 @@ href="https://drive.google.com/drive/folders/1p6X6dOmNmi9ZrBu-EJ7gHPiMsynCYX0b"
 
 </section>
 
+
+<section id="equipmentSupply" class="page">
+  <button type="button" class="back" onclick="show('home')">← Back</button>
+  <h1>Equipment &amp; Supplies</h1>
+  <div class="card">
+    <h3>📦 Equipment &amp; Supply Management</h3>
+    <p>Track your requests. Authorized managers can review and manage requests within their assigned scope.</p>
+    <p style="color:#d9ad52;">Pilot dashboard — currently in TEST mode. Management actions are disabled until activation.</p>
+    <a class="link" href="https://script.google.com/a/macros/dadesheriffworkspace.com/s/AKfycbxOVHe2-nyyUpVJbslKhOIswPOV5qbM0dpIHBTQ7Z9dfY7UVJDDk4tFcLw-Sx30lLOh/exec" target="_blank" rel="noopener noreferrer">📦 Open Equipment &amp; Supply Dashboard</a>
+    <button type="button" class="link" style="width:100%;text-align:left;" onclick="show('forms')">☑ Open Existing Request Forms</button>
+  </div>
+</section>
 
 <section id="timesheets" class="page">
   <button class="back" onclick="show('home')">← Back</button>
@@ -376,6 +389,8 @@ target="_blank"
 rel="noopener noreferrer">
 📦 Open Supply Request Form
 </a>
+
+<button type="button" class="link" style="width:100%;text-align:left;" onclick="show('equipmentSupply')">📦 Track Equipment &amp; Supply Requests (Pilot)</button>
 
 <div class="card"><h3>Vehicle Forms</h3><p>Daily inspections, weekly inspections and maintenance.</p></div>
  
@@ -651,6 +666,7 @@ if ('serviceWorker' in navigator) {
 <script>
 const dcsoResources = [
   {name:"Employee Timesheets",keywords:"timesheet time sheet payroll hours worked pay period",page:"timesheets"},
+  {name:"Equipment & Supplies",keywords:"equipment supply supplies uniform purchasing order purchase request tracking issue inventory",page:"equipmentSupply"},
   {name:"Department Announcements",keywords:"news notices updates",page:"home"},
   {name:"Leave Request Form",keywords:"vacation time off leave",page:"forms"},
   {name:"Overtime Request Form",keywords:"overtime extra hours pay",page:"forms"},
