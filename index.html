@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1728">
 <title>DCSO Employee Portal</title>
-<!-- Dashboard build: notification-navigation-170 -->
+<!-- Dashboard build: purchasing-navigation-171 -->
 
 <script src="https://accounts.google.com/gsi/client" defer></script>
 
@@ -276,6 +276,7 @@ nav span{display:block;font-size:23px;margin-bottom:5px}
 <button class="tile" onclick="show('timesheets')"><span>🕒</span>Employee Timesheets</button>
 <button type="button" class="tile" onclick="show('equipmentSupply')"><span>📦</span>Equipment &amp; Supplies</button>
 <button type="button" class="tile" onclick="show('fleetManagement')"><span>🚔</span>Fleet Management</button>
+<button type="button" id="purchasingTile" class="tile" hidden onclick="openPurchasing()"><span>🛒</span>Purchasing Management</button>
 <button class="tile" onclick="show('training')"><span>🎓</span>Training Division</button>
 <button class="tile" onclick="show('policies')"><span>📋</span>Policies & SOPs</button>
 <button class="tile" onclick="show('divisions')"><span>🛡️</span>Division Resources</button>
@@ -690,6 +691,10 @@ function openAnnouncementHome(){
   if(!pilot.hidden){const a=pilot.querySelector('a');window.open(a.href,'_blank','noopener,noreferrer');}
   else openHomeDetails('announcementDetails');
 }
+function openPurchasing() {
+  if (!supervisorCredential || document.getElementById('purchasingTile').hidden) return;
+  window.open('https://script.google.com/a/macros/dadesheriffworkspace.com/s/AKfycbzFvvuxY9cb1tVuIA-fY6PY5mjqpxRBNQHdbVpoYhLEdJRlCPL661iElo0k9Xdu9fiSBA/exec','_blank','noopener,noreferrer');
+}
 function show(id) {
   document.querySelectorAll('.page').forEach(p => {
     p.classList.toggle('active', p.id === id);
@@ -716,6 +721,7 @@ if ('serviceWorker' in navigator) {
 </script>
 <script>
 const dcsoResources = [
+  {name:"Purchasing Management",keywords:"purchase orders PO vendor invoice receipt expense purchasing",purchasing:true},
   {name:"Employee Timesheets",keywords:"timesheet time sheet payroll hours worked pay period",page:"timesheets"},
   {name:"Equipment & Supplies",keywords:"equipment supply supplies uniform purchasing order purchase request tracking issue inventory",page:"equipmentSupply"},
   {name:"Fleet Management",keywords:"vehicle fleet weekly monthly inspection maintenance repair mileage service unit car",page:"fleetManagement"},
@@ -740,7 +746,7 @@ function searchDCSO() {
   if (!query) return;
 
   const matches = dcsoResources.filter(item =>
-    (item.name + " " + item.keywords)
+    (!item.purchasing || !document.getElementById("purchasingTile").hidden) && (item.name + " " + item.keywords)
       .toLowerCase().includes(query)
   );
 
@@ -754,7 +760,10 @@ function searchDCSO() {
     link.className = "link";
     link.textContent = "📁 " + item.name;
 
-    if (item.url) {
+    if (item.purchasing) {
+      link.href = "#";
+      link.addEventListener("click", event => { event.preventDefault(); openPurchasing(); });
+    } else if (item.url) {
       link.href = item.url;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
@@ -966,6 +975,9 @@ async function verifyEmployeeAccess() {
     // UI visibility only; Apps Script independently enforces authorization.
     document.getElementById("announcementPilot").hidden = true;
     timesheetCandidate = ["tbradford@dadesheriffworkspace.com", "mcole@dadesheriffworkspace.com", "cyork@dadesheriffworkspace.com", "cpayne@dadesheriffworkspace.com", "draley@dadesheriffworkspace.com"].includes(String(data.email || "").trim().toLowerCase());
+    const purchasingAuthorized = ["tbradford", "abroom", "mcole", "cpayne", "hgeddie"].map(name => name + "@dadesheriffworkspace.com").includes(String(data.email || "").trim().toLowerCase());
+    document.getElementById("purchasingTile").hidden = !purchasingAuthorized;
+    searchDCSO();
     const trainingAuthorized = String(data.email || "").trim().toLowerCase() === "hgeddie@dadesheriffworkspace.com";
     document.getElementById("trainingManagementHome").hidden = !trainingAuthorized;
     document.getElementById("trainingManagementDivision").hidden = !trainingAuthorized;
@@ -1031,6 +1043,8 @@ function setSupervisorStatus(message, isError = false) {
 function clearSupervisorSession() {
 
   supervisorSession++;
+  document.getElementById("purchasingTile").hidden = true;
+  searchDCSO();
   document.getElementById('quickLeaveCount').textContent='—';
   for(const id of ['inboxDetails','employeeSettings','supervisorDetails']) document.getElementById(id).open=false;
   resetInbox();
